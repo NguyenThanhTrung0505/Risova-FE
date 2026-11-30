@@ -152,10 +152,9 @@ export default function SchedulesPage({ onGenerateWoFromSchedule, onSelectWorkOr
     window.scrollTo(0, 0);
   }
 
-  function saveSchedule(values) {
-    if (modal === 'edit' && selectedSchedule) updateMaintenanceSchedule(selectedSchedule.id, values);
-    else createMaintenanceSchedule(values);
-    setModal(null);
+  async function saveSchedule(values) {
+    const saved = modal === 'edit' && selectedSchedule ? await updateMaintenanceSchedule(selectedSchedule.id, values) : await createMaintenanceSchedule(values);
+    if (saved) setModal(null);
   }
 
   return (

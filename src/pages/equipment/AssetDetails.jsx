@@ -182,7 +182,7 @@ function AssetSpareParts({ asset, orders, canManage, canViewInventory }) {
   const total = parts.reduce((sum, part) => sum + Number(part.unit_price || 0) * Number(part.quantity_needed || 0), 0);
   const number = val => Number(val || 0).toLocaleString('vi-VN');
 
-  function handleAddPart(event) {
+  async function handleAddPart(event) {
     event.preventDefault();
     const id = Number(partId);
     if (!id) return;
@@ -190,7 +190,7 @@ function AssetSpareParts({ asset, orders, canManage, canViewInventory }) {
     const next = currentList.some(p => p.part_id === id)
       ? currentList.map(p => p.part_id === id ? { ...p, quantity_needed: Number(p.quantity_needed) + Number(quantity) } : p)
       : [...currentList, { part_id: id, quantity_needed: Number(quantity) }];
-    updateAsset(asset.id, { parts: next });
+    if (!await updateAsset(asset.id, { parts: next })) return;
     setAdding(false);
     setPartId('');
     setQuantity(1);
@@ -381,7 +381,7 @@ export default function AssetDetails({ asset, tab, setTab, onBack, onEdit, onQr,
       {effectiveTab === 'parts' && <AssetSpareParts asset={asset} orders={orders} canManage={canManage} canViewInventory={canViewInventory} />}
       {effectiveTab === 'telemetry' && canViewIot && <AssetTelemetry asset={asset} />}
       {effectiveTab === 'overview' && <MaintenanceHistory heading="Lệnh việc gần đây" action={canCreateWo && onSelectAssetForWo && <button type="button" className="equipment-button equipment-button-primary" onClick={() => onSelectAssetForWo(asset)}><Plus size={16} /> Tạo lệnh việc</button>} records={[...orders].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 3)} users={data.users} enums={ENUMS} onSelectWorkOrder={onSelectWorkOrder} />}
-      {removeOpen && canManage && <Dialog title="Xóa thiết bị" width={440} onClose={() => setRemoveOpen(false)}><p>Thiết bị {asset.asset_code} sẽ chuyển sang trạng thái đã thanh lý và được lưu trữ.</p><div className="risova-form-actions"><button onClick={() => setRemoveOpen(false)}>Hủy</button><button className="is-primary" onClick={() => { deleteAsset(asset.id); onBack(); }}>Xóa thiết bị</button></div></Dialog>}
+      {removeOpen && canManage && <Dialog title="Xóa thiết bị" width={440} onClose={() => setRemoveOpen(false)}><p>Thiết bị {asset.asset_code} sẽ chuyển sang trạng thái đã thanh lý và được lưu trữ.</p><div className="risova-form-actions"><button onClick={() => setRemoveOpen(false)}>Hủy</button><button className="is-primary" onClick={async () => { if (await deleteAsset(asset.id)) onBack(); }}>Xóa thiết bị</button></div></Dialog>}
     </div>
   );
 }

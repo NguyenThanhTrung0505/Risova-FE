@@ -240,7 +240,7 @@ export function StockForm({ part, type, onSave, onClose }) {
   }
 
   return (
-    <OperationsDialog title={issuing ? 'Xuất kho vật tư' : 'Nhập kho'} onClose={onClose} width={600} position="middle">
+    <OperationsDialog title={issuing ? 'Điều chỉnh giảm tồn kho' : 'Nhập kho'} onClose={onClose} width={600} position="middle">
       <form onSubmit={submit} className="space-y-4">
         <div>
           <div className="flex flex-wrap justify-between gap-2">

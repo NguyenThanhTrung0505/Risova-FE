@@ -39,22 +39,7 @@ export default function Dashboard({ onNavigate, onOpenCreateWo, onSelectWo }) {
   const lowStockParts = (data.spare_parts || []).filter(p => p.is_low_stock || p.quantity_in_stock <= p.min_stock_level);
 
   // 2. CRITICAL HEALTH DEVICES DATA FROM DYNAMIC ASSETS
-  const healthData = [
-    { code: 'AC-04', fallbackName: 'Máy nén khí trục vít AC-04', fallbackScore: 32 },
-    { code: 'CV-01', fallbackName: 'Băng tải cấp liệu CV-01', fallbackScore: 65 },
-    { code: 'RB-03', fallbackName: 'Robot hàn tự động RB-03', fallbackScore: 95 },
-    { code: 'MDB-01', fallbackName: 'Tủ điện phân phối chính MDB-01', fallbackScore: 90 },
-    { code: 'CT-02', fallbackName: 'Tháp giải nhiệt làm mát CT-02', fallbackScore: 88 },
-    { code: 'P-08', fallbackName: 'Bơm cấp nước tuần hoàn P-08', fallbackScore: 80 }
-  ].map(({ code, fallbackName, fallbackScore }) => {
-    const found = data.assets.find(a => a.asset_code === code);
-    return {
-      id: found?.id,
-      code,
-      name: found?.name || fallbackName,
-      score: found?.health_score ?? fallbackScore
-    };
-  });
+  const healthData = data.assets.slice(0, 6).map(asset => ({id: asset.id, code: asset.asset_code, name: asset.name, score: asset.health_score}));
 
   const totalStats = data.work_orders.filter(order => order.status !== 'CANCELLED').length;
 
@@ -73,7 +58,7 @@ export default function Dashboard({ onNavigate, onOpenCreateWo, onSelectWo }) {
             Xin chào, {currentUser?.full_name || 'Minh Anh'}
           </h1>
           <p className="text-body text-[#64748B] mt-0.5">
-            Tổng quan vận hành Nhà máy Bắc Ninh - Cập nhật lúc {new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })}, {new Date().toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
+            Tổng quan vận hành - Cập nhật lúc {new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })}, {new Date().toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
           </p>
         </div>
 
@@ -316,8 +301,8 @@ export default function Dashboard({ onNavigate, onOpenCreateWo, onSelectWo }) {
 
               {/* Bars */}
               {healthData.map((item, idx) => {
-                const heightPercent = `${Math.min(100, Math.max(10, item.score))}%`;
-                const isCritical = item.score < 40;
+                const heightPercent = item.score == null ? '0%' : `${Math.min(100, Math.max(10, item.score))}%`;
+                const isCritical = item.score != null && item.score < 40;
 
                 return (
                   <div
@@ -331,7 +316,7 @@ export default function Dashboard({ onNavigate, onOpenCreateWo, onSelectWo }) {
                   >
                     {/* Tooltip */}
                     <div className="opacity-0 group-hover:opacity-100 absolute -top-8 bg-[#112D4E] text-white text-[11px] font-semibold py-1 px-2 rounded pointer-events-none transition duration-150 whitespace-nowrap shadow-md z-30">
-                      {item.name} · {item.score} điểm
+                      {item.name} · {item.score == null ? 'Chưa có chỉ số sức khỏe' : `${item.score} điểm`}
                     </div>
 
                     {/* Bar */}
@@ -349,6 +334,7 @@ export default function Dashboard({ onNavigate, onOpenCreateWo, onSelectWo }) {
             </div>
 
             {/* X-axis labels */}
+            {!healthData.some(item => item.score != null) && <p className="text-center text-sm text-slate-500">Chưa có chỉ số sức khỏe thiết bị.</p>}
             <div className="flex justify-between gap-3 px-2 pt-2 text-xs font-semibold text-[#112D4E]">
               {healthData.map((item, idx) => (
                 <div key={idx} className="flex-1 text-center truncate">

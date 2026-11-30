@@ -73,13 +73,12 @@ export default function MonitorViews({ mode, onBack, onModeChange, onSelectWorkO
       <Pagination {...pages} />
     </section>
     {canManage && editor && <Dialog title={editor.id ? 'Chỉnh sửa ngưỡng' : 'Thêm ngưỡng'} width={480} onClose={() => setEditor(null)}>
-      <form className="space-y-4" onSubmit={event => {
+      <form className="space-y-4" onSubmit={async event => {
         event.preventDefault();
         if (Number(editor.warning_limit) >= Number(editor.danger_limit)) { setError('Ngưỡng nguy hiểm phải lớn hơn ngưỡng cảnh báo.'); return; }
         const values = { ...editor, asset_id: Number(editor.asset_id), warning_limit: Number(editor.warning_limit), danger_limit: Number(editor.danger_limit) };
-        if (editor.id) updateThreshold(editor.id, values);
-        else createThreshold(values);
-        setEditor(null);
+        const saved = editor.id ? await updateThreshold(editor.id, values) : await createThreshold(values);
+        if (saved) setEditor(null);
       }}>
         <div><label htmlFor="threshold-device">Thiết bị *</label><select id="threshold-device" value={editor.asset_id} onChange={event => setEditor({ ...editor, asset_id: event.target.value })}>{data.assets.map(asset => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select></div>
         <div><label htmlFor="threshold-metric">Chỉ số</label><select id="threshold-metric" value={editor.metric_type} onChange={event => setEditor({ ...editor, metric_type: event.target.value })}>{Object.entries(metrics).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></div>

@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, Check, Pencil, Trash2, Upload, UserRound, Wrench } from 'lucide-react';
 import { useAuth, useData } from '../context/DataContext';
-import { canManagePage } from '../constants/permissions';
 import Dialog from './Dialog';
 import EditWorkOrderDialog from './EditWorkOrderDialog';
+import { allowedStatuses } from '../constants/workOrderTransitions';
 
 const date = value => value && !Number.isNaN(new Date(value).getTime())
   ? new Date(value).toLocaleString('vi-VN') : 'Chưa cập nhật';
@@ -15,16 +15,22 @@ function Field({ label, children, wide = false }) {
 }
 
 export default function WorkOrderDetails({ order, onBack }) {
-  const { data, ENUMS, updateWorkOrder, updateWorkOrderStatus, toggleChecklist, issuePartForWorkOrder, consumePartForWorkOrder } = useData();
+  const { data, ENUMS, hydrateWorkOrder, addToast, updateWorkOrderStatus, toggleChecklist, issuePartForWorkOrder, consumePartForWorkOrder } = useData();
   const { currentUser } = useAuth();
   const [editing, setEditing] = useState(false);
   const [taskId, setTaskId] = useState(null);
   const [draftStatus, setDraftStatus] = useState(null);
   const status = draftStatus ?? order.status;
   const [removeOpen, setRemoveOpen] = useState(false);
-  const canManage = canManagePage(currentUser?.role, 'work-orders');
-  const canIssue = canManage && ['ADMIN', 'MANAGER', 'INVENTORY_STAFF'].includes(currentUser?.role);
+  const canManage = ['ADMIN','MANAGER'].includes(currentUser?.role) || (currentUser?.role === 'TECHNICIAN' && order.assigned_to === currentUser.id);
+  const canIssue = ['ADMIN', 'MANAGER', 'INVENTORY_STAFF'].includes(currentUser?.role);
   const canExecute = canManage;
+  useEffect(() => {
+    hydrateWorkOrder(order.id).catch(error => addToast(error.message, 'error'));
+    // Load details once on entry; mutations hydrate the same record after saving.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [order.id]);
+  const targets = allowedStatuses(order, currentUser);
   const asset = data.assets.find(item => item.id === order.asset_id);
   const location = data.locations.find(item => item.id === asset?.location_id);
   const failure = data.failure_codes.find(item => item.id === Number(order.failure_code_id));
@@ -43,14 +49,14 @@ export default function WorkOrderDetails({ order, onBack }) {
     <header className="wo-detail-heading">
       <span className="wo-heading-icon"><Wrench size={28} /></span>
       <div><h1>{order.title}</h1><div className="wo-badges"><span className="risova-status-badge" style={{ color: statusMeta.color, background: statusMeta.bg }}>{statusLabel(order.status)}</span><span className="risova-status-badge" style={{ color: priorityMeta.color, background: priorityMeta.bg }}>{priorityMeta.label}</span></div></div>
-      {canManage && <div className="wo-heading-actions"><button type="button" onClick={() => setEditing(true)}><Pencil size={16} />Chỉnh sửa</button><button type="button" className="is-danger" onClick={() => setRemoveOpen(true)}><Trash2 size={16} />Xóa</button></div>}
+      {canManage && targets.length > 0 && <div className="wo-heading-actions"><button type="button" onClick={() => setEditing(true)}><Pencil size={16} />Chỉnh sửa</button><button type="button" className="is-danger" disabled={!targets.includes('CANCELLED')} onClick={() => setRemoveOpen(true)}><Trash2 size={16} />Hủy lệnh</button></div>}
     </header>
     <div className="wo-progress">
       <nav className="risova-tabs" aria-label="Trạng thái lệnh việc">
         {Object.keys(ENUMS.WO_STATUSES).map(key => <button type="button" key={key} aria-pressed={status === key} aria-selected={status === key}
-          disabled={!canManage} onClick={() => setDraftStatus(key)}>{statusLabel(key)}</button>)}
+          disabled={!targets.includes(key)} onClick={() => setDraftStatus(key)}>{statusLabel(key)}</button>)}
       </nav>
-      {canManage && <button type="button" className="wo-primary" disabled={status === order.status} onClick={() => { updateWorkOrderStatus(order.id, status, currentUser); setDraftStatus(null); }}>Cập nhật</button>}
+      {canManage && <button type="button" className="wo-primary" disabled={status === order.status} onClick={async () => { if (['ASSIGNED','ON_HOLD','COMPLETED','CANCELLED'].includes(status)) setEditing(true); else if (await updateWorkOrderStatus(order.id, status, currentUser)) setDraftStatus(null); }}>Cập nhật</button>}
     </div>
     <div className="wo-detail-grid">
       <section className="wo-card wo-content"><h2>Nội dung công việc</h2>
@@ -80,7 +86,7 @@ export default function WorkOrderDetails({ order, onBack }) {
       <dl className="wo-timeline"><Field label="Hướng dẫn">{task.instructions || task.task_description}</Field><Field label="Ảnh nghiệm thu">{task.image_url ? <img className="wo-task-image" src={task.image_url} alt="Ảnh nghiệm thu nhiệm vụ" /> : <span className="wo-image-placeholder"><Upload size={52} strokeWidth={1.3} /><span>Chưa có ảnh nghiệm thu</span></span>}</Field><Field label="Ghi chú">{task.note || 'Chưa có ghi chú'}</Field><Field label="Hoàn thành bởi">{task.completed_by ? person(task.completed_by) : 'Chưa cập nhật'}</Field><Field label="Thời gian hoàn thành">{date(task.completed_at)}</Field></dl>
       <button type="button" className={'wo-completion ' + (task.is_completed ? 'is-completed' : '')} disabled={!canExecute} onClick={() => toggleChecklist(order.id, task.id, task.note, currentUser)}>{task.is_completed ? 'Đã hoàn thành' : 'Đánh dấu hoàn thành'}</button>
     </Dialog>}
-    {editing && <EditWorkOrderDialog order={order} onClose={() => setEditing(false)} />}
-    {removeOpen && <Dialog title="Xóa lệnh việc" width={440} onClose={() => setRemoveOpen(false)}><p>Lệnh {order.wo_code} sẽ được chuyển vào lưu trữ. Vật tư đang giữ chỗ sẽ được trả về kho khả dụng.</p><div className="risova-form-actions"><button onClick={() => setRemoveOpen(false)}>Quay lại</button><button className="is-primary" onClick={() => { updateWorkOrderStatus(order.id, 'CANCELLED', currentUser); updateWorkOrder(order.id, { is_archived: true }); setRemoveOpen(false); onBack(); }}>Xóa lệnh việc</button></div></Dialog>}
+    {editing && <EditWorkOrderDialog order={order} initialStatus={draftStatus} onClose={() => {setEditing(false); setDraftStatus(null);}} />}
+    {removeOpen && <EditWorkOrderDialog order={order} initialStatus="CANCELLED" onClose={() => setRemoveOpen(false)} />}
   </div>;
 }

@@ -18,6 +18,7 @@ export function EquipmentBadge({ status, fallback, className = '' }) {
 }
 
 export function EquipmentHealth({ score }) {
+  if (score == null) return <span className="text-slate-400">Chưa có dữ liệu</span>;
   const percentage = Number.isFinite(Number(score)) ? Math.min(100, Math.max(0, Number(score))) : 0;
   return (
     <div className="equipment-health" aria-label={`Sức khỏe ${percentage}%`}>

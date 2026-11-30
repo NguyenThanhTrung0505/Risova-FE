@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
-import { DataProvider, AuthProvider, useAuth } from './context/DataContext';
+import { DataProvider, AuthProvider, useAuth, useData } from './context/DataContext';
+import ChangePasswordForm from './components/ChangePasswordForm';
+import ApiStatus from './components/ApiStatus';
 import { canAccessPage, canCreateOnPage } from './constants/permissions';
 
 // Core CMMS Layout & Components
@@ -25,7 +27,6 @@ import AuditLogsPage from './pages/AuditLogsPage';
 import ProfilePage from './pages/ProfilePage';
 
 // UI Branch Layouts & Pages
-import MainLayout from './layouts/MainLayout';
 import AuthLayout from './layouts/AuthLayout';
 import Login from './pages/auth/Login';
 import ForgotPassword from './pages/auth/ForgotPassword';
@@ -69,7 +70,8 @@ const tabToPath = {
 };
 
 function MainApp() {
-  const { isAuthenticated, currentUser } = useAuth();
+  const { isAuthenticated, currentUser, authReady } = useAuth();
+  const {loading, data, dataError} = useData();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -91,9 +93,12 @@ function MainApp() {
   const [isQrScannerOpen, setIsQrScannerOpen] = useState(false);
 
   // If not authenticated, show interactive Figma login screen
+  if (!authReady) return <div role="status" className="p-8">Đang kiểm tra phiên đăng nhập…</div>;
   if (!isAuthenticated) {
     return <AuthPage />;
   }
+  if (currentUser.must_change_password) return <main className="p-8 max-w-xl mx-auto"><ChangePasswordForm required /></main>;
+  if (!data.assets.length && (loading || dataError)) return <main><ApiStatus /></main>;
 
   // Cross-page navigation helpers
   const handleOpenCreateWo = (initialData = null) => {
@@ -267,7 +272,7 @@ function AppRoutes() {
       <Route path="/reset-password" element={<AuthLayout><ResetPassword /></AuthLayout>} />
 
       {/* Standalone UI pages */}
-      <Route path="/v2/*" element={<MainLayout />} />
+      <Route path="/v2/*" element={<MainApp />} />
 
       {/* Main CMMS application & all feature routes */}
       <Route path="*" element={<MainApp />} />

@@ -9,11 +9,11 @@ import {
   Plus,
   QrCode,
   Search,
-  UserCheck,
+
   X,
 } from 'lucide-react';
 import { useAuth, useData } from '../context/DataContext';
-import { ALL_ROLES, canAccessPage, canCreateOnPage } from '../constants/permissions';
+import { canAccessPage, canCreateOnPage } from '../constants/permissions';
 import './CommandPalette.css';
 
 export default function CommandPalette({
@@ -24,7 +24,7 @@ export default function CommandPalette({
   onOpenQrScanner,
   isDark,
   onToggleTheme,
-  onSwitchRole,
+
   menuGroups,
 }) {
   const { currentUser } = useAuth();
@@ -175,21 +175,6 @@ export default function CommandPalette({
       grouped.push({ title: 'Kho vật tư', items: partItems });
     }
 
-    // 6. Chuyển vai trò trải nghiệm (hiển thị khi tìm hoặc nằm cuối danh sách)
-    const roleItems = ALL_ROLES.map((roleCode) => ({
-      id: `role-${roleCode}`,
-      label: `Chuyển vai trò: ${ENUMS.USER_ROLES?.[roleCode]?.label || roleCode}`,
-      sub: role === roleCode ? 'Vai trò đang sử dụng' : 'Trải nghiệm góc nhìn & phân quyền',
-      badge: role === roleCode ? 'Đang dùng' : roleCode,
-      badgeTone: role === roleCode ? 'is-good' : '',
-      icon: UserCheck,
-      run: () => onSwitchRole?.(roleCode),
-    })).filter((item) => (q ? matches(item.label, item.sub, item.badge) : true));
-
-    if (roleItems.length && q) {
-      grouped.push({ title: 'Vai trò trải nghiệm', items: roleItems.slice(0, 5) });
-    }
-
     const flat = [];
     const hydratedGroups = grouped.map((group) => ({
       ...group,
@@ -210,12 +195,11 @@ export default function CommandPalette({
     data.work_orders,
     data.spare_parts,
     ENUMS.WO_STATUSES,
-    ENUMS.USER_ROLES,
     onOpenCreateWo,
     onOpenQrScanner,
     onToggleTheme,
     onNavigate,
-    onSwitchRole,
+
     routeNavigate,
   ]);
 

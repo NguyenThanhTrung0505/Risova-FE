@@ -66,9 +66,9 @@ export default function AssetsPage({
     setEditMode(false);
   }
 
-  function saveAsset(values) {
+  async function saveAsset(values) {
     const { manufacturer, model, serial_number, purchase_price, purchase_date, description, image_url, document_url } = values;
-    updateAsset(selectedAsset.id, {
+    const saved = await updateAsset(selectedAsset.id, {
       asset_code: values.asset_code,
       name: values.name,
       location_id: values.location_id,
@@ -85,7 +85,7 @@ export default function AssetsPage({
         : 'https://risova.vn/qr/' + values.asset_code,
       details: { manufacturer, model, serial_number, purchase_price, purchase_date, description, image_url, document_url },
     });
-    setEditMode(false);
+    if (saved) setEditMode(false);
   }
 
   if (selectedAsset) {
@@ -177,7 +177,7 @@ export default function AssetsPage({
         </div>
         <Pagination {...pagination} />
       </section>
-      {canManage && params.get('view') === 'create' && <Dialog title="Thêm thiết bị" width={1420} onClose={closeAsset}><AssetBulkForm onCancel={closeAsset} onSave={assets => { assets.forEach(createAsset); closeAsset(); }} /></Dialog>}
+      {canManage && params.get('view') === 'create' && <Dialog title="Thêm thiết bị" width={1420} onClose={closeAsset}><AssetBulkForm onCancel={closeAsset} onSave={async assets => { if (await createAsset(assets)) closeAsset(); }} /></Dialog>}
     </div>
   );
 }

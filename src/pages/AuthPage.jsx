@@ -11,9 +11,7 @@ import { unlockIntroAudio } from '../components/auth/risovaIntroAudio';
 export default function AuthPage({ onLoginSuccess }) {
   const {
     loginWithCredentials,
-    loginAsRole,
-    verifyCredentials,
-    getUserForRole,
+    completeLogin,
   } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -26,15 +24,18 @@ export default function AuthPage({ onLoginSuccess }) {
   const [introRunId, setIntroRunId] = useState(0);
   const [authTransition, setAuthTransition] = useState(null);
   const [txSequence, setTxSequence] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
-    if (authTransition) return;
+    if (authTransition || submitting) return;
     unlockIntroAudio();
     setError('');
     const nextId = txSequence + 1;
     setTxSequence(nextId);
-    const result = verifyCredentials(email, password);
+    setSubmitting(true);
+    const result = await loginWithCredentials(email, password);
+    setSubmitting(false);
     if (result.ok) {
       setAuthTransition({
         id: nextId,
@@ -42,7 +43,7 @@ export default function AuthPage({ onLoginSuccess }) {
         userName: result.user.full_name,
         errorMessage: '',
         commit: () => {
-          loginWithCredentials(email, password);
+          completeLogin(result);
           onLoginSuccess?.();
         },
       });
@@ -59,26 +60,7 @@ export default function AuthPage({ onLoginSuccess }) {
     }
   };
 
-  const handleQuickRoleLogin = (role, label) => {
-    if (authTransition) return;
-    unlockIntroAudio();
-    setError('');
-    const nextId = txSequence + 1;
-    setTxSequence(nextId);
-    const demoUser = getUserForRole(role);
-    setAuthTransition({
-      id: nextId,
-      outcome: 'success',
-      userName: demoUser?.full_name || label,
-      errorMessage: '',
-      commit: () => {
-        loginAsRole(role);
-        onLoginSuccess?.();
-      },
-    });
-  };
-
-  const isAuthenticating = Boolean(authTransition);
+  const isAuthenticating = submitting || Boolean(authTransition);
 
   return <div className="risova-auth">
     {showIntro && <RisovaIntroSplash key={introRunId} onComplete={() => setShowIntro(false)} />}
@@ -109,7 +91,6 @@ export default function AuthPage({ onLoginSuccess }) {
           <button type="submit" className="risova-auth-submit" disabled={isAuthenticating}>Đăng nhập</button>
         </form>
       </section>
-      <details className="risova-demo-access"><summary>Trải nghiệm nhanh theo vai trò</summary><div>{[['ADMIN','Quản trị viên'],['MANAGER','Quản lý'],['TECHNICIAN','Kỹ thuật viên'],['INVENTORY_STAFF','Thủ kho'],['STAFF','Nhân viên vận hành']].map(([role,label]) => <button type="button" key={role} disabled={isAuthenticating} onClick={() => handleQuickRoleLogin(role, label)}>{label}</button>)}</div></details>
       <p className="risova-auth-footer">
         Risova · Enterprise CMMS
         {' · '}

@@ -5,6 +5,7 @@ import Dialog from './Dialog';
 import '../styles/people.css';
 
 const emptyUser = {
+  password: '',
   full_name: '',
   email: '',
   phone: '',
@@ -32,11 +33,12 @@ export default function PersonnelEditor({ person, onClose, canSetRole = false })
     setError('');
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     const name = form.full_name.trim();
     const email = form.email.trim();
 
+    if (!person && (form.password.length < 6 || form.password.length > 72)) {setError('Mật khẩu phải có từ 6 đến 72 ký tự.'); return;}
     if (!name) {
       setError('Vui lòng nhập tên nhân viên.');
       return;
@@ -45,7 +47,7 @@ export default function PersonnelEditor({ person, onClose, canSetRole = false })
       setError('Email này đã được sử dụng.');
       return;
     }
-    savePersonnel('users', {
+    const saved = await savePersonnel('users', {
       ...form,
       full_name: name,
       email,
@@ -56,10 +58,12 @@ export default function PersonnelEditor({ person, onClose, canSetRole = false })
       is_available: String(form.is_available) === 'true',
       created_at: form.created_at || new Date().toISOString(),
     });
-    onClose();
+    if (saved) onClose();
   }
 
   const fields = [
+    { name: 'employee_code', label: 'Mã nhân viên', required: true },
+    { name: 'password', label: 'Mật khẩu ban đầu (ít nhất 6 ký tự)', required: true, type: 'password', autoComplete: 'new-password' },
     { name: 'full_name', label: 'Tên nhân viên', required: true, autoComplete: 'name' },
     { name: 'email', label: 'Email', required: true, type: 'email', autoComplete: 'email' },
     { name: 'phone', label: 'Số điện thoại', type: 'tel', autoComplete: 'tel' },

@@ -12,10 +12,10 @@ export default function MeasurementDialog({ assetId, onClose }) {
     const threshold = data.asset_thresholds.find(item => item.asset_id === Number(next.asset_id) && item.metric_type === next.metric_type);
     setForm({ ...next, unit: threshold?.unit || metricUnits[next.metric_type] });
   }
-  return <Dialog title="Thêm dữ liệu" width={480} onClose={onClose}><form className="space-y-4" onSubmit={event => {
+  return <Dialog title="Thêm dữ liệu" width={480} onClose={onClose}><form className="space-y-4" onSubmit={async event => {
     event.preventDefault();
-    simulateIoTMeasurement(Number(form.asset_id), form.metric_type, Number(form.value), form.unit.trim(), 'MANUAL', currentUser.id);
-    onClose();
+    const saved = await simulateIoTMeasurement(Number(form.asset_id), form.metric_type, Number(form.value), form.unit.trim(), 'MANUAL', currentUser.id);
+    if (saved) onClose();
   }}>
     <div><label htmlFor="reading-asset">Thiết bị *</label><select id="reading-asset" required value={form.asset_id} onChange={event => changeSelection('asset_id', event.target.value)}>{data.assets.filter(item => !item.is_archived).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
     <div><label htmlFor="reading-metric">Chỉ số</label><select id="reading-metric" value={form.metric_type} onChange={event => changeSelection('metric_type', event.target.value)}>{Object.entries(metricLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>

@@ -16,13 +16,12 @@ export default function FactoryPulsePill({ isOpen, onToggle, onClose, onNavigate
   const assets = data.assets || [];
   const activeCount = assets.filter((a) => a.status === 'ACTIVE').length;
   const brokenCount = assets.filter((a) => a.status === 'BROKEN' || a.status === 'FAILED').length;
-  const avgHealth = assets.length
-    ? Math.round(assets.reduce((sum, a) => sum + Number(a.health_score ?? 100), 0) / assets.length)
-    : 100;
+  const scoredAssets = assets.filter(asset => asset.health_score != null);
+  const avgHealth = scoredAssets.length ? Math.round(scoredAssets.reduce((sum, a) => sum + Number(a.health_score), 0) / scoredAssets.length) : null;
   const openAlerts = (data.alerts || []).filter((a) => a.status === 'OPEN');
 
-  const lowestHealthAsset = assets.length
-    ? assets.reduce((lowest, item) =>
+  const lowestHealthAsset = scoredAssets.length
+    ? scoredAssets.reduce((lowest, item) =>
         Number(item.health_score ?? 100) < Number(lowest.health_score ?? 100) ? item : lowest
       )
     : null;
@@ -30,7 +29,7 @@ export default function FactoryPulsePill({ isOpen, onToggle, onClose, onNavigate
   const severity =
     openAlerts.length > 0 || brokenCount > 0
       ? 'critical'
-      : avgHealth < 85
+      : avgHealth != null && avgHealth < 85
         ? 'caution'
         : 'healthy';
 
@@ -42,12 +41,12 @@ export default function FactoryPulsePill({ isOpen, onToggle, onClose, onNavigate
     },
     caution: {
       tag: 'Theo dõi',
-      pillText: `${avgHealth}% Sức khỏe`,
+      pillText: avgHealth == null ? `${activeCount}/${assets.length} máy hoạt động` : `${avgHealth}% Sức khỏe`,
       pulseColor: '#f59e0b',
     },
     healthy: {
       tag: 'Ổn định',
-      pillText: `${avgHealth}% Sức khỏe`,
+      pillText: avgHealth == null ? `${activeCount}/${assets.length} máy hoạt động` : `${avgHealth}% Sức khỏe`,
       pulseColor: '#10b981',
     },
   }[severity];
@@ -104,7 +103,7 @@ export default function FactoryPulsePill({ isOpen, onToggle, onClose, onNavigate
               />
             </svg>
             <div className="risova-pulse-monitor-score">
-              <strong>{avgHealth}%</strong>
+              <strong>{avgHealth == null ? '—' : `${avgHealth}%`}</strong>
               <small>Sức khỏe TB</small>
             </div>
           </div>

@@ -208,14 +208,13 @@ export default function LocationsPage({ onSelectAsset }) {
     setParams({ location: String(location.id) });
   }
 
-  function save(values) {
-    if (form.location) updateLocation(form.location.id, values);
-    else createLocation(values);
-    setForm(null);
+  async function save(values) {
+    const saved = form.location ? await updateLocation(form.location.id, values) : await createLocation(values);
+    if (saved) setForm(null);
   }
 
-  function remove() {
-    if (deleteLocation(pendingDelete.id) && selectedLocation?.id === pendingDelete.id) setParams({});
+  async function remove() {
+    if (await deleteLocation(pendingDelete.id) && selectedLocation?.id === pendingDelete.id) setParams({});
     setPendingDelete(null);
   }
 

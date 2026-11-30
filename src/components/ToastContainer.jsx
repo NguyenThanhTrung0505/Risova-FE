@@ -15,7 +15,7 @@ export default function ToastContainer() {
         if (toast.type === 'success') {
           bg = 'bg-white border-l-4 border-status-success text-risova-text-main shadow-lg';
           icon = <CheckCircle className="w-5 h-5 text-status-success shrink-0" />;
-        } else if (toast.type === 'danger') {
+        } else if (toast.type === 'danger' || toast.type === 'error') {
           bg = 'bg-red-50 border-l-4 border-status-danger text-red-900 shadow-xl animate-bounce-short';
           icon = <AlertOctagon className="w-5 h-5 text-status-danger shrink-0" />;
         } else if (toast.type === 'warning') {

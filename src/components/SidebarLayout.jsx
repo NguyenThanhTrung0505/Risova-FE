@@ -3,15 +3,16 @@ import { useAuth, useData } from '../context/DataContext';
 import {
   Layers, MapPin, ClipboardList, Package,
   Users, BarChart3, Search, Bell, ChevronDown, LogOut,
-  CheckCircle2, AlertTriangle, X, RotateCcw, QrCode, Menu, ChevronRight,
+  AlertTriangle, X, RotateCcw, QrCode, Menu, ChevronRight,
   CircleHelp, UserRound, Component, CalendarDays, ChartNoAxesCombined, FileSearch
 } from 'lucide-react';
 import RisovaLogo from './RisovaLogo';
 import SidebarThemeBulb from './SidebarThemeBulb';
 import CommandPalette from './CommandPalette';
+import ApiStatus from './ApiStatus';
 import FactoryPulsePill from './FactoryPulsePill';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ALL_ROLES, canAccessPage } from '../constants/permissions';
+import { canAccessPage } from '../constants/permissions';
 
 const groups = [
   { label: 'Tổng quan', items: [['dashboard', 'Bảng điều khiển', Component]] },
@@ -27,7 +28,7 @@ const groups = [
 const titles = Object.fromEntries(groups.flatMap(group => group.items.map(([id, label]) => [id, label])));
 
 export default function SidebarLayout({ activeTab, setActiveTab, onOpenCreateWo, onOpenQrScanner, children }) {
-  const { currentUser, loginAsRole, logout } = useAuth();
+  const { currentUser, logout } = useAuth();
   const location = useLocation();
   const routeNavigate = useNavigate();
   const params = new URLSearchParams(location.search);
@@ -47,7 +48,7 @@ export default function SidebarLayout({ activeTab, setActiveTab, onOpenCreateWo,
     : activeTab === 'iot' && params.get('view') === 'alerts' ? 'Cảnh báo IoT'
     : activeTab === 'work-orders' && params.get('view') === 'archive' ? 'Lưu trữ lệnh việc'
     : titles[activeTab];
-  const { data, ENUMS, resetToDefault, addToast } = useData();
+  const { data, ENUMS, resetToDefault } = useData();
   const [openMenu, setOpenMenu] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -128,15 +129,7 @@ export default function SidebarLayout({ activeTab, setActiveTab, onOpenCreateWo,
     setSearchOpen(false);
     setSearchQuery('');
   };
-  const switchRole = nextRole => {
-    loginAsRole(nextRole);
-    setOpenMenu(null);
-    if (!canAccessPage(nextRole, activeTab)) {
-      setActiveTab('dashboard');
-    }
-    const roleLabel = ENUMS.USER_ROLES[nextRole]?.label || nextRole;
-    addToast?.(`Đã chuyển sang vai trò ${roleLabel}`, 'info');
-  };
+
   const avatar = <span className="risova-avatar">{currentUser?.avatar_initials || 'MA'}</span>;
   const userInfo = <span className="risova-user-info">
     <strong>{currentUser?.full_name}</strong>
@@ -176,23 +169,18 @@ export default function SidebarLayout({ activeTab, setActiveTab, onOpenCreateWo,
             <button className="risova-menu-item" onClick={() => navigate('profile')}><UserRound size={16} />Hồ sơ của bạn</button>
             <button className="risova-menu-item" onClick={() => { setHelpOpen(true); setOpenMenu(null); }}><CircleHelp size={16} />Trợ giúp sử dụng</button>
             <div className="risova-menu-divider" />
-            <p className="risova-menu-caption">Chuyển vai trò trải nghiệm</p>
-            {ALL_ROLES.map(roleCode => <button
-              key={roleCode} className="risova-menu-item"
-              onClick={() => switchRole(roleCode)}
-            ><span>{ENUMS.USER_ROLES[roleCode]?.label || roleCode}</span>{role === roleCode && <CheckCircle2 size={15} />}</button>)}
-            <div className="risova-menu-divider" />
+
             <button className="risova-menu-item" onClick={() => {
               if (window.confirm('Khôi phục dữ liệu mẫu? Các thay đổi trong bản demo sẽ được thay thế.')) {
                 resetToDefault(); setOpenMenu(null);
               }
-            }}><RotateCcw size={16} />Khôi phục dữ liệu mẫu</button>
+            }}><RotateCcw size={16} />Tải lại dữ liệu</button>
             <button className="risova-menu-item is-danger" onClick={logout}><LogOut size={16} />Đăng xuất</button>
           </div>}
         </div>
       </aside>
 
-      <div className="risova-workspace">
+      <div className="risova-workspace"><ApiStatus />
         <header className="risova-topbar">
           <button className="risova-icon-button risova-mobile-toggle" aria-label="Mở điều hướng" aria-expanded={mobileOpen} aria-controls="main-navigation" onClick={() => setMobileOpen(true)}><Menu size={22} /></button>
           <div className="risova-breadcrumb"><span>Không gian làm việc /</span><strong>{pageLabel}</strong></div>
@@ -249,13 +237,7 @@ export default function SidebarLayout({ activeTab, setActiveTab, onOpenCreateWo,
               <button className="risova-topbar-profile" onClick={() => toggleMenu('profile')} aria-label="Menu tài khoản" aria-expanded={openMenu === 'profile'}>{avatar}{userInfo}</button>
               {openMenu === 'profile' && <div className="risova-popover" style={{ right: 0, top: 'calc(100% + 14px)', width: 240, padding: 5 }}>
                 <button className="risova-menu-item" onClick={() => navigate('profile')}><UserRound size={16} />Hồ sơ của bạn</button>
-                <button className="risova-menu-item" onClick={() => routeNavigate('/auth/reset-password', { state: { fromProfile: true } })}><RotateCcw size={16} />Đổi mật khẩu</button>
-                <div className="risova-menu-divider" />
-                <p className="risova-menu-caption">Chuyển vai trò trải nghiệm</p>
-                {ALL_ROLES.map(roleCode => <button
-                  key={roleCode} className="risova-menu-item"
-                  onClick={() => switchRole(roleCode)}
-                ><span>{ENUMS.USER_ROLES[roleCode]?.label || roleCode}</span>{role === roleCode && <CheckCircle2 size={15} />}</button>)}
+                <button className="risova-menu-item" onClick={() => navigate('profile')}><RotateCcw size={16} />Đổi mật khẩu</button>
                 <div className="risova-menu-divider" />
                 <button className="risova-menu-item is-danger" onClick={logout}><LogOut size={16} />Đăng xuất</button>
               </div>}
@@ -273,7 +255,6 @@ export default function SidebarLayout({ activeTab, setActiveTab, onOpenCreateWo,
           onOpenQrScanner={onOpenQrScanner}
           isDark={theme === 'dark'}
           onToggleTheme={() => setTheme(previous => (previous === 'dark' ? 'light' : 'dark'))}
-          onSwitchRole={switchRole}
           menuGroups={menuGroups}
         />
       )}
@@ -282,7 +263,7 @@ export default function SidebarLayout({ activeTab, setActiveTab, onOpenCreateWo,
           <div className="risova-dialog-heading"><h2 id="help-title">Trợ giúp sử dụng</h2><button className="risova-icon-button" aria-label="Đóng trợ giúp" onClick={() => setHelpOpen(false)}><X size={20} /></button></div>
           <p>Chọn một mục ở thanh điều hướng để quản lý thiết bị, lệnh làm việc, lịch bảo trì và kho vật tư.</p>
           <p>Dùng ô tìm kiếm hoặc phím <kbd>Ctrl K</kbd> để tìm nhanh. Nhấn vào một dòng trong bảng để xem chi tiết.</p>
-          <p>Trong menu tài khoản, bạn có thể chuyển vai trò để trải nghiệm các nghiệp vụ tương ứng.</p>
+          <p>Quyền truy cập được xác định theo tài khoản của bạn. Quản lý hồ sơ và mật khẩu trong menu tài khoản.</p>
         </section>
       </div>}
     </div>

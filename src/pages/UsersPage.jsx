@@ -87,7 +87,7 @@ function CategoryEditor({ collection, item, onClose }) {
   const [form, setForm] = useState(() => ({ name: '', is_active: true, start_time: '', end_time: '', ...item }));
   const [error, setError] = useState('');
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     const name = form.name.trim();
     if (!name) {
@@ -104,8 +104,7 @@ function CategoryEditor({ collection, item, onClose }) {
     }
     const timestamp = new Date().toISOString();
     const dates = item ? { updated_at: timestamp } : { created_at: timestamp };
-    savePersonnel(collection, { ...form, ...dates, name });
-    onClose();
+    if (await savePersonnel(collection, { ...form, ...dates, name })) onClose();
   }
 
   function change(event) {
@@ -133,7 +132,7 @@ function CategoryEditor({ collection, item, onClose }) {
           </div>
         </div> : item && <div>
           <label htmlFor="personnel-category-status">Trạng thái</label>
-          <select id="personnel-category-status" name="is_active" value={String(form.is_active !== false)} onChange={change}>
+          <select id="personnel-category-status" name="is_active" value={String(form.is_active !== false)} disabled onChange={change}>
             <option value="true">Hoạt động</option>
             <option value="false">Đã khóa</option>
           </select>
@@ -161,7 +160,7 @@ function ShiftMembers({ shift, onClose, onAdd }) {
         {onAdd && (removeUser === user.id
           ? <div className="flex gap-3 text-xs">
             <button type="button" onClick={() => setRemoveUser(null)}>Hủy</button>
-            <button type="button" className="text-red-600" onClick={() => { updateUser(user.id, { work_shift_id: null, work_date: '' }); setRemoveUser(null); addToast('Đã bỏ phân ca cho nhân sự.'); }}>Xác nhận bỏ phân ca</button>
+            <button type="button" className="text-red-600" onClick={async () => { if (await updateUser(user.id, { work_shift_id: null, work_date: '' })) {setRemoveUser(null); addToast('Đã bỏ phân ca cho nhân sự.');} }}>Xác nhận bỏ phân ca</button>
           </div>
           : <button type="button" className="text-xs text-red-600" onClick={() => setRemoveUser(user.id)}>Bỏ phân ca</button>)}
       </li>)}
@@ -178,13 +177,14 @@ function ShiftAssignment({ shift, onClose }) {
   const [userId, setUserId] = useState('');
   const users = data.users.filter(user => user.is_active !== false && String(user.work_shift_id) !== String(shift.id));
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     const user = users.find(item => String(item.id) === userId);
     if (!user) return;
-    updateUser(user.id, { work_shift_id: shift.id });
-    addToast(`Đã phân ca cho ${user.full_name}.`);
-    onClose();
+    if (await updateUser(user.id, { work_shift_id: shift.id })) {
+      addToast(`Đã phân ca cho ${user.full_name}.`);
+      onClose();
+    }
   }
 
   return <Dialog title="Thêm nhân viên" width={598} onClose={onClose}>
@@ -347,7 +347,7 @@ export default function UsersPage() {
       <p className="mb-0">Bạn có muốn xóa <strong>{selected.name}</strong>?</p>
       <div className="risova-form-actions !justify-center">
         <button type="button" onClick={closeDialog}>Hủy</button>
-        <button type="button" className="!border-red-600 bg-red-600 text-white" onClick={() => { removePersonnel(tab, selected.id); closeDialog(); }}>Xóa</button>
+        <button type="button" className="!border-red-600 bg-red-600 text-white" onClick={async () => { if (await removePersonnel(tab, selected.id)) closeDialog(); }}>Xóa</button>
       </div>
     </Dialog>}
   </div>;

@@ -71,7 +71,7 @@ export default function AssetForm({ asset, onCancel, onSave }) {
     <form className="equipment-form" onSubmit={submit}>
       <div className="equipment-fields">
         <EquipmentField label="Tên thiết bị *">{input('name', { required: true })}</EquipmentField>
-        <EquipmentField label="Mã thiết bị *">{input('asset_code', { required: true })}</EquipmentField>
+        <EquipmentField label="Mã thiết bị *">{input('asset_code', { required: true, readOnly: true })}</EquipmentField>
         <EquipmentField label="Vị trí">{select('location_id', data.locations.map(location => [location.id, location.name]), 'Chọn vị trí')}</EquipmentField>
         <EquipmentField label="Giá thiết bị">{input('purchase_price', { type: 'number', min: 0, step: 1 })}</EquipmentField>
         <EquipmentField label="Trạng thái">{select('status', Object.entries(ENUMS.ASSET_STATUSES).map(([key, item]) => [key, item.label]))}</EquipmentField>

@@ -119,8 +119,8 @@ function InventoryDetail({ part, history, canManage, onOpenModal, onToggleActive
         </div>
         {canManage && (
           <div className="operations-detail-actions">
-            <button type="button" className={secondaryButton} onClick={() => onOpenModal('EDIT')}><Pencil size={16} /> Chỉnh sửa</button>
-            <button type="button" className={secondaryButton + ' disabled:opacity-50'} onClick={() => onOpenModal('ISSUE')} disabled={part.is_active === false}><ArrowUpFromLine size={17} /> Xuất kho</button>
+            <button type="button" className={secondaryButton} disabled title="Chức năng đang được hoàn thiện" onClick={() => onOpenModal('EDIT')}><Pencil size={16} /> Chỉnh sửa</button>
+            <button type="button" className={secondaryButton + ' disabled:opacity-50'} onClick={() => onOpenModal('ISSUE')} disabled={part.is_active === false}><ArrowUpFromLine size={17} /> Điều chỉnh giảm tồn</button>
             <button type="button" className={primaryButton + ' disabled:opacity-50'} onClick={() => onOpenModal('RECEIPT')} disabled={part.is_active === false}><ArrowDownToLine size={17} /> Nhập kho</button>
             <div className="relative" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setShowActions(false); }}>
               <button type="button" className={secondaryButton + ' !px-3'} aria-label="Thao tác vật tư" aria-expanded={showActions} onClick={() => setShowActions(previous => !previous)}>
@@ -128,11 +128,11 @@ function InventoryDetail({ part, history, canManage, onOpenModal, onToggleActive
               </button>
               {showActions && (
                 <div className="risova-popover absolute right-0 top-full mt-2 w-52 p-2">
-                  <button type="button" className="risova-menu-item" onClick={() => { setShowActions(false); onToggleActive(); }}>
+                  <button type="button" className="risova-menu-item" disabled title="Chức năng đang được hoàn thiện" onClick={() => { setShowActions(false); onToggleActive(); }}>
                     {part.is_active === false ? <Play size={16} /> : <Pause size={16} />}
                     {part.is_active === false ? 'Tiếp tục sử dụng' : 'Tạm ngừng'}
                   </button>
-                  <button type="button" className="risova-menu-item is-danger" onClick={() => { setShowActions(false); onOpenModal('DELETE'); }}><Trash2 size={16} /> Xóa</button>
+                  <button type="button" className="risova-menu-item is-danger" disabled title="Chức năng đang được hoàn thiện" onClick={() => { setShowActions(false); onOpenModal('DELETE'); }}><Trash2 size={16} /> Xóa</button>
                 </div>
               )}
             </div>
@@ -187,8 +187,8 @@ export default function InventoryPage() {
     window.scrollTo(0, 0);
   }
 
-  function saveStock({ type, quantity, note }) {
-    if (adjustStock(selectedPart.id, quantity, note, type, currentUser)) setModal(null);
+  async function saveStock({ type, quantity, note }) {
+    if (await adjustStock(selectedPart.id, quantity, note, type, currentUser)) setModal(null);
   }
 
   return (
@@ -272,11 +272,11 @@ export default function InventoryPage() {
         </>
       )}
       {canManage && modal === 'CREATE' && !selectedPart && (
-        <BulkPartForm parts={data.spare_parts} onClose={() => setModal(null)} onSave={parts => { createSparePart(parts, currentUser); setModal(null); }} />
+        <BulkPartForm parts={data.spare_parts} onClose={() => setModal(null)} onSave={async parts => { if (await createSparePart(parts, currentUser)) setModal(null); }} />
       )}
       {canManage && modal === 'EDIT' && selectedPart && (
-        <PartEditForm part={selectedPart} onClose={() => setModal(null)} onSave={updates => {
-          if (updateSparePart(selectedPart.id, updates, currentUser)) setModal(null);
+        <PartEditForm part={selectedPart} onClose={() => setModal(null)} onSave={async updates => {
+          if (await updateSparePart(selectedPart.id, updates, currentUser)) setModal(null);
         }} />
       )}
       {canManage && selectedPart && selectedPart.is_active !== false && ['RECEIPT', 'ISSUE'].includes(modal) && (

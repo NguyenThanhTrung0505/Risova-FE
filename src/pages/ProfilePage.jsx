@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth, useData } from '../context/DataContext';
 import '../styles/people.css';
+import ChangePasswordForm from '../components/ChangePasswordForm';
 
 export default function ProfilePage() {
   const { currentUser } = useAuth();
@@ -9,7 +10,7 @@ export default function ProfilePage() {
 
 function ProfileForm() {
   const { currentUser, updateProfile } = useAuth();
-  const { data, ENUMS, addToast } = useData();
+  const { data, ENUMS } = useData();
   const [form, setForm] = useState(() => ({
     full_name: currentUser.full_name || '',
     email: currentUser.email || '',
@@ -27,7 +28,7 @@ function ProfileForm() {
     setError('');
   }
 
-  function save(event) {
+  async function save(event) {
     event.preventDefault();
     const name = form.full_name.trim();
     const email = form.email.trim();
@@ -39,14 +40,13 @@ function ProfileForm() {
       setError('Email này đã được sử dụng.');
       return;
     }
-    updateProfile({
+    await updateProfile({
       full_name: name,
       email,
       phone: form.phone.trim(),
       specialty_id: form.specialty_id ? Number(form.specialty_id) : null,
       avatar_initials: name.split(/\s+/).slice(-2).map(word => word[0]).join('').toUpperCase(),
     });
-    addToast('Đã cập nhật hồ sơ cá nhân.');
   }
 
   return <div className="risova-page risova-personal-profile">
@@ -63,7 +63,7 @@ function ProfileForm() {
         <div><label htmlFor="profile-phone">Số điện thoại</label><input id="profile-phone" name="phone" type="tel" autoComplete="tel" value={form.phone} onChange={change} /></div>
         <div>
           <label htmlFor="profile-specialty">Chuyên môn</label>
-          <select id="profile-specialty" name="specialty_id" value={form.specialty_id} onChange={change}>
+          <select id="profile-specialty" name="specialty_id" value={form.specialty_id} disabled onChange={change}>
             <option value="">Chọn chuyên môn</option>
             {data.specialties.filter(item => item.is_active !== false || String(item.id) === String(currentUser.specialty_id)).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
@@ -72,5 +72,6 @@ function ProfileForm() {
       {error && <p role="alert" className="mt-3 text-xs text-red-600">{error}</p>}
       <footer><button type="submit">Lưu thay đổi</button></footer>
     </form>
+    <ChangePasswordForm />
   </div>;
 }

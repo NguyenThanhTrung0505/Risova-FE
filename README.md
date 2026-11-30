@@ -1,5 +1,7 @@
 # Risova - Enterprise CMMS (React + Vite)
 
+API đã được nối với Risova BE. Xem [API-INTEGRATION.md](./API-INTEGRATION.md) để chạy dự án, cấu hình kết nối và xem các chức năng được hỗ trợ.
+
 Hệ thống Quản lý Bảo trì và Tài sản Doanh nghiệp tập trung.
 
 ## Giới thiệu & Cài đặt
