@@ -1,0 +1,25 @@
+.wo-edit-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px}
+.wo-edit-wide {grid-column:1/-1}
+.wo-edit-field,.wo-checklist-fields label {display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500}
+.wo-edit-field small {font-size:11px;font-weight:400;color:#64748b}
+.wo-edit-field :is(input,select,textarea),.wo-checklist-fields :is(input,textarea) {width:100%;min-height:40px;border:1px solid #dbe2ef;border-radius:6px;background:#fff;padding:9px 12px;color:#112d4e;font:inherit}
+.wo-edit-field input:read-only,.wo-edit-field select:disabled {background:#f8fafc;color:#64748b}
+.wo-checklist-fields {display:flex;flex-direction:column;gap:14px}
+.wo-checklist-editor-heading,.wo-checklist-position,.wo-checklist-position>div {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wo-checklist-editor-heading {margin-bottom:16px;flex-wrap:wrap}
+.wo-checklist-editor-heading button {display:inline-flex;align-items:center;gap:5px}
+.wo-checklist-editor-grid {display:grid;grid-template-columns:minmax(160px,0.7fr) minmax(0,2fr);gap:24px}
+.wo-checklist-editor-grid ol {list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.wo-checklist-editor-grid ol button {display:block;width:100%;text-align:left;padding:10px 12px;border:1px solid #dbe2ef;border-radius:6px;font-size:12px;overflow-wrap:anywhere}
+.wo-checklist-editor-grid button[aria-current=step] {background:#edf4fc;border-color:#3f72af;color:#24558e}
+.wo-checklist-position {margin-bottom:14px;font-size:12px;color:#64748b}
+.wo-checklist-position button {padding:6px;border:1px solid #dbe2ef;border-radius:4px}
+.wo-checklist-position button:disabled,.wo-checklist-editor button:disabled {opacity:.45;cursor:not-allowed}
+.wo-checklist-preview {max-height:160px;max-width:100%;object-fit:contain;border:1px solid #dbe2ef;border-radius:6px}
+.wo-checklist-empty {color:#64748b;font-size:13px;margin:0;padding:16px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:6px}
+.wo-checklist-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.wo-checklist-heading h2 {margin:0}
+.wo-checklist-heading button {display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#3f72af}
+.wo-readonly-notice {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:12px 0 18px;padding:10px 14px;font-size:12px;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px}
+html[data-theme=dark] .wo-edit-field :is(input,select,textarea),html[data-theme=dark] .wo-checklist-fields :is(input,textarea) {background:#172b43;color:#e2e8f0;border-color:#334155}
+@media(max-width:700px) {.wo-edit-grid,.wo-checklist-editor-grid {grid-template-columns:1fr}.wo-checklist-editor-grid ol {max-height:160px;overflow:auto}.wo-edit-wide {grid-column:auto}}

@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test:api": "node --test tests/api.test.mjs",
+    "test:api": "node --test tests/api.test.mjs tests/work-orders.test.mjs",
     "lint:oxlint": "oxlint",
     "preview": "vite preview"
   },

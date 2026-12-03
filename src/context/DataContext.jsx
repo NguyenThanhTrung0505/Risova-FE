@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { ENUMS } from '../constants/enums';
 import { authApi, getToken, request, setToken } from '../services/api';
 import { EMPTY_DATA, loadWorkspace, normalizeOrder, normalizeUser, pick, toCamel, toSnake } from '../services/workspace';
+import { checklistPayload, workOrderContentPayload } from '../services/workOrders';
 
 const DataContext = createContext(null);
 const AuthContext = createContext(null);
@@ -18,6 +19,7 @@ export function DataProvider({ children }) {
   const [authReady, setAuthReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [mutationError, setMutationError] = useState('');
   const [dataError, setDataError] = useState('');
   const [toasts, setToasts] = useState([]);
   const pending = useRef(false);
@@ -91,14 +93,14 @@ export function DataProvider({ children }) {
   const perform = async (operation, message) => {
     if (pending.current) { addToast('Đang lưu thay đổi, vui lòng chờ.', 'info'); return false; }
     const session = epoch.current;
-    pending.current = true; setSaving(true);
+    pending.current = true; setSaving(true); setMutationError('');
     try {
       const result = await operation();
       if (session !== epoch.current) return false;
       if (message) addToast(message);
       try { await refreshData(); } catch { addToast('Đã lưu trên máy chủ. Hãy tải lại dữ liệu để xem thay đổi.', 'warning'); }
       return result ?? true;
-    } catch (error) { if (session === epoch.current) addToast(error.message, 'error'); return false; }
+    } catch (error) { if (session === epoch.current) {setMutationError(error.message); addToast(error.message, 'error');} return false; }
     finally { pending.current = false; setSaving(false); }
   };
   const unsupported = feature => { addToast(`Chức năng ${feature} chưa được máy chủ hỗ trợ.`, 'warning'); return false; };
@@ -131,15 +133,37 @@ export function DataProvider({ children }) {
     return true;
   }, 'Đã cập nhật thiết bị.');
   const createWorkOrder = input => perform(() => {
-    const body = pick(toCamel(input), ['assetId','title','description','woType','priority','assignedTo','scheduledStart','scheduledEnd','estimatedCost']);
+    const body = pick(toCamel(input), ['assetId','title','description','woType','priority','assignedTo','scheduledStart','scheduledEnd','estimatedCost','laborHours']);
     if (input.schedule_id) body.scheduleId = Number(input.schedule_id);
     body.assetId = Number(body.assetId); body.assignedTo = body.assignedTo ? Number(body.assignedTo) : null;
     body.estimatedCost = Number(body.estimatedCost || 0); body.autoAssign = !body.assignedTo;
+    body.laborHours = Number(body.laborHours || 0);
     for (const key of ['scheduledStart','scheduledEnd']) { if (body[key]) body[key] = new Date(body[key]).toISOString(); else delete body[key]; }
     body.parts = (input.parts || []).map(part => ({partId: Number(part.part_id), quantityNeeded: Number(part.quantity_needed)}));
-    body.checklists = (input.checklists || []).map((item,index) => ({stepNumber: index + 1, taskDescription: item.task_description}));
+    body.checklists = checklistPayload(input.checklists || []);
     return request('/work-orders', {method: 'POST', body});
   }, 'Đã tạo lệnh làm việc.');
+  const rememberOrder = raw => {
+    const order=normalizeOrder(raw);
+    applyData({...dataRef.current,work_orders:dataRef.current.work_orders.map(item=>item.id===order.id?order:item)});
+    return order;
+  };
+  const updateWorkOrder = (id,input,original = dataRef.current.work_orders.find(item=>item.id===id)) => perform(async () => {
+    const body=workOrderContentPayload(input,original,['ADMIN','MANAGER'].includes(userRef.current?.role));
+    if(!Object.keys(body).length)return original;
+    return rememberOrder(await request(`/work-orders/${id}`,{method:'PATCH',body}));
+  }, 'Đã lưu nội dung lệnh làm việc.');
+  const addWorkOrderChecklist = (id,input) => perform(async () => {
+    const order=dataRef.current.work_orders.find(item=>item.id===id);
+    const body=checklistPayload([input])[0]; delete body.stepNumber;
+    body.expectedUpdatedAt=order?.updated_at ?? null;
+    return rememberOrder(await request(`/work-orders/${id}/checklists`,{method:'POST',body}));
+  }, 'Đã thêm nhiệm vụ checklist.');
+  const reopenWorkOrder = (id,input,original) => perform(async () => {
+    const body={status:input.status,reason:input.reason.trim(),expectedUpdatedAt:original.updated_at ?? null};
+    if(input.status==='ASSIGNED' && input.assigned_to)body.assignedTo=Number(input.assigned_to);
+    return rememberOrder(await request(`/work-orders/${id}/reopen`,{method:'POST',body}));
+  }, 'Đã mở lại lệnh làm việc.');
   const updateWorkOrderStatus = (id, status, _user, note = '', extra = {}) => perform(async () => {
     const body = {status, ...pick(toCamel(extra), ['assignedTo','failureCodeId','rootCause','resolutionNotes','laborHours'])};
     if (status === 'ON_HOLD') body.holdReason = note;
@@ -211,13 +235,13 @@ export function DataProvider({ children }) {
     deleteAsset: id => updateAsset(id, {status: 'RETIRED'}), createSparePart, adjustStock,
     updateSparePart: () => unsupported('sửa danh mục vật tư'),
     createMaintenanceSchedule, updateMaintenanceSchedule: () => unsupported('sửa lịch bảo trì'),
-    updateWorkOrder: () => unsupported('sửa nội dung lệnh việc'),
+    updateWorkOrder, addWorkOrderChecklist, reopenWorkOrder,
     updateUser: (id, input) => perform(() => saveUser(id, input), 'Đã cập nhật nhân sự.'), savePersonnel,
     removePersonnel: (collection, id) => perform(() => request(`/${collection === 'specialties' ? 'specialties' : 'work-shifts'}/${id}`, {method: 'DELETE'}), 'Đã xóa danh mục.'),
     createThreshold: input => saveThreshold(null, input), updateThreshold: saveThreshold,
     resetToDefault: () => refreshData(userRef.current, true).catch(() => {}),
   };
-  return <DataContext.Provider value={{data, ENUMS, loading, saving, dataError, refreshData, toasts, addToast, removeToast: id => setToasts(previous => previous.filter(item => item.id !== id)), ...actions}}>
+  return <DataContext.Provider value={{data, ENUMS, loading, saving, mutationError, dataError, refreshData, toasts, addToast, removeToast: id => setToasts(previous => previous.filter(item => item.id !== id)), ...actions}}>
     <AuthContext.Provider value={{currentUser, isAuthenticated: Boolean(currentUser), authReady, loginWithCredentials, completeLogin, updateProfile, changePassword, logout}}>{children}</AuthContext.Provider>
   </DataContext.Provider>;
 }
